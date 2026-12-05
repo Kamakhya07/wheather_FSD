@@ -66,7 +66,8 @@ app.post('/weather', async (req, res, next) => {
       '&count=1&language=en&format=json';
 
     const geoResponse = await fetch(geoURL, {
-      headers: { 'User-Agent': 'WeatherStationApp/1.0' }
+      headers: { 'User-Agent': 'WeatherStationApp/1.0' },
+      signal: AbortSignal.timeout(4000)
     });
     if (!geoResponse.ok) {
       return res.status(502).json({
@@ -91,7 +92,8 @@ app.post('/weather', async (req, res, next) => {
       '&timezone=auto';
 
     const weatherResponse = await fetch(weatherURL, {
-      headers: { 'User-Agent': 'WeatherStationApp/1.0' }
+      headers: { 'User-Agent': 'WeatherStationApp/1.0' },
+      signal: AbortSignal.timeout(4000)
     });
 
     if (weatherResponse.ok) {
@@ -111,12 +113,13 @@ app.post('/weather', async (req, res, next) => {
     // Fallback to wttr.in if Open-Meteo is rate-limited on cloud hosting
     const wttrURL = `https://wttr.in/${encodeURIComponent(place.name)}?format=j1`;
     const wttrResponse = await fetch(wttrURL, {
-      headers: { 'User-Agent': 'WeatherStationApp/1.0' }
+      headers: { 'User-Agent': 'WeatherStationApp/1.0' },
+      signal: AbortSignal.timeout(5000)
     });
 
     if (!wttrResponse.ok) {
       return res.status(502).json({
-        error: 'Weather service unavailable. Please try again.'
+        error: 'Weather service is busy right now. Please try again in a moment.'
       });
     }
 
@@ -129,7 +132,7 @@ app.post('/weather', async (req, res, next) => {
       humidity: Number(current.humidity),
       condition: current.weatherDesc[0].value,
       windSpeed: Number(current.windspeedKmph),
-      updated: current.localObsDateTime
+      updated: current.localObsDateTime || current.observation_time || new Date().toLocaleString()
     });
   } catch (error) {
     next(error);
@@ -147,7 +150,7 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   console.error('Server error:', err.message);
   res.status(500).json({
-    error: 'Something went wrong on the server. Please try again.'
+    error: 'Unable to fetch weather right now. Please try again in a moment.'
   });
 });
 
