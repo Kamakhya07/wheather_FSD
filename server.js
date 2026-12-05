@@ -65,7 +65,9 @@ app.post('/weather', async (req, res, next) => {
       encodeURIComponent(location) +
       '&count=1&language=en&format=json';
 
-    const geoResponse = await fetch(geoURL);
+    const geoResponse = await fetch(geoURL, {
+      headers: { 'User-Agent': 'WeatherStationApp/1.0' }
+    });
     if (!geoResponse.ok) {
       return res.status(502).json({
         error: 'Location search failed. Please try again.'
@@ -88,8 +90,11 @@ app.post('/weather', async (req, res, next) => {
       '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m' +
       '&timezone=auto';
 
-    const weatherResponse = await fetch(weatherURL);
+    const weatherResponse = await fetch(weatherURL, {
+      headers: { 'User-Agent': 'WeatherStationApp/1.0' }
+    });
     if (!weatherResponse.ok) {
+      console.error('Open-Meteo weather error:', weatherResponse.status);
       return res.status(502).json({
         error: 'Weather service unavailable. Please try again.'
       });
