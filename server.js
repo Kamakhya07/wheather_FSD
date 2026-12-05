@@ -132,7 +132,7 @@ app.post('/weather', async (req, res, next) => {
       humidity: Number(current.humidity),
       condition: current.weatherDesc[0].value,
       windSpeed: Number(current.windspeedKmph),
-      updated: current.localObsDateTime || current.observation_time || new Date().toLocaleString()
+      updated: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' (IST)'
     });
   } catch (error) {
     next(error);
