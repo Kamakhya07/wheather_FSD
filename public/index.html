@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather Station Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    <h1>🌦️ Weather Station</h1>
+    <p>Check the weather in any city</p>
+
+    <form id="weatherForm">
+      <input
+        type="text"
+        id="location"
+        placeholder="Enter city (e.g. Pune)"
+        required
+      >
+      <button type="submit">Check Weather</button>
+    </form>
+
+    <p id="message">Enter a city to get started.</p>
+
+    <div id="weatherResult" class="card-grid" hidden>
+      <div class="card">
+        <h3>Location</h3>
+        <p class="value" id="city">--</p>
+      </div>
+
+      <div class="card">
+        <h3>Temperature</h3>
+        <p class="value"><span id="temp">--</span> °C</p>
+      </div>
+
+      <div class="card">
+        <h3>Humidity</h3>
+        <p class="value"><span id="humidity">--</span>%</p>
+      </div>
+
+      <div class="card">
+        <h3>Condition</h3>
+        <p class="value" id="status">--</p>
+      </div>
+
+      <div class="card">
+        <h3>Wind Speed</h3>
+        <p class="value"><span id="wind">--</span> km/h</p>
+      </div>
+    </div>
+
+    <p id="updated"></p>
+    <p class="credit">Weather data by Open-Meteo</p>
+  </div>
+
+  <script>
+    const form = document.getElementById('weatherForm');
+    const message = document.getElementById('message');
+    const result = document.getElementById('weatherResult');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const location = document.getElementById('location').value.trim();
+
+      message.textContent = 'Fetching weather...';
+      result.hidden = true;
+
+      try {
+        const response = await fetch('/weather', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: new URLSearchParams({ location })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Unable to fetch weather.');
+        }
+
+        document.getElementById('city').textContent = data.city;
+        document.getElementById('temp').textContent = data.temperature;
+        document.getElementById('humidity').textContent = data.humidity;
+        document.getElementById('status').textContent = data.condition;
+        document.getElementById('wind').textContent = data.windSpeed;
+        document.getElementById('updated').textContent = 'Weather time: ' + data.updated;
+
+        result.hidden = false;
+        message.textContent = 'Weather loaded successfully!';
+      } catch (error) {
+        message.textContent = error.message || 'Unable to connect to the server.';
+      }
+    });
+  </script>
+</body>
+</html>
