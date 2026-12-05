@@ -93,24 +93,43 @@ app.post('/weather', async (req, res, next) => {
     const weatherResponse = await fetch(weatherURL, {
       headers: { 'User-Agent': 'WeatherStationApp/1.0' }
     });
-    if (!weatherResponse.ok) {
-      console.error('Open-Meteo weather error:', weatherResponse.status);
+
+    if (weatherResponse.ok) {
+      const weatherData = await weatherResponse.json();
+      const current = weatherData.current;
+
+      return res.status(200).json({
+        city: place.name + (place.country ? ', ' + place.country : ''),
+        temperature: current.temperature_2m,
+        humidity: current.relative_humidity_2m,
+        condition: getWeatherCondition(current.weather_code),
+        windSpeed: current.wind_speed_10m,
+        updated: `${current.time.replace('T', ' ')} (${weatherData.timezone})`
+      });
+    }
+
+    // Fallback to wttr.in if Open-Meteo is rate-limited on cloud hosting
+    const wttrURL = `https://wttr.in/${encodeURIComponent(place.name)}?format=j1`;
+    const wttrResponse = await fetch(wttrURL, {
+      headers: { 'User-Agent': 'WeatherStationApp/1.0' }
+    });
+
+    if (!wttrResponse.ok) {
       return res.status(502).json({
         error: 'Weather service unavailable. Please try again.'
       });
     }
 
-    const weatherData = await weatherResponse.json();
-    const current = weatherData.current;
+    const wttrData = await wttrResponse.json();
+    const current = wttrData.current_condition[0];
 
-    // Send formatted weather response
     return res.status(200).json({
       city: place.name + (place.country ? ', ' + place.country : ''),
-      temperature: current.temperature_2m,
-      humidity: current.relative_humidity_2m,
-      condition: getWeatherCondition(current.weather_code),
-      windSpeed: current.wind_speed_10m,
-      updated: `${current.time.replace('T', ' ')} (${weatherData.timezone})`
+      temperature: Number(current.temp_C),
+      humidity: Number(current.humidity),
+      condition: current.weatherDesc[0].value,
+      windSpeed: Number(current.windspeedKmph),
+      updated: current.localObsDateTime
     });
   } catch (error) {
     next(error);
